@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="IPL Team Win Prediction using Machine Learning - Decision Tree & Random Forest classifiers predict match outcomes based on team stats.">
+    <title>IPL Team Win Predictor | ML Powered</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- Animated Background -->
+<div class="bg-effects">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+</div>
+
+<div class="container">
+
+    <!-- Header -->
+    <header class="header">
+        <div class="logo-badge">
+            <div class="dot"></div>
+            ML Powered Prediction
+        </div>
+        <h1>IPL Win Predictor</h1>
+        <p>Predict match outcomes using Decision Tree & Random Forest classifiers trained on IPL data</p>
+    </header>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar" id="statsBar">
+        <div class="stat-card">
+            <div class="stat-value" id="statMatches">--</div>
+            <div class="stat-label">Matches Analyzed</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="statTeams">--</div>
+            <div class="stat-label">IPL Teams</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="statDT">--</div>
+            <div class="stat-label">Decision Tree Acc.</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="statRF">--</div>
+            <div class="stat-label">Random Forest Acc.</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="statTrain">--</div>
+            <div class="stat-label">Training Samples</div>
+        </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="main-grid">
+
+        <!-- Left: Input Panel -->
+        <div class="glass-card" id="inputPanel">
+            <div class="card-header">
+                <div class="icon purple">&#9917;</div>
+                <div>
+                    <h2>Match Setup</h2>
+                    <div class="subtitle">Select teams & match conditions</div>
+                </div>
+            </div>
+
+            <!-- Team Selection -->
+            <div class="team-selector">
+                <label>Select Team (Batting)</label>
+                <div class="team-grid" id="teamGrid"></div>
+            </div>
+
+            <div class="vs-divider"><span>VS</span></div>
+
+            <div class="team-selector">
+                <label>Select Opponent (Bowling)</label>
+                <div class="team-grid" id="opponentGrid"></div>
+            </div>
+
+            <!-- Match Stats Sliders -->
+            <div style="margin-top: 24px;">
+                <div class="slider-group">
+                    <label>
+                        Runs Scored
+                        <span class="value" id="runsVal">170</span>
+                    </label>
+                    <input type="range" id="runs" min="60" max="280" value="170" oninput="updateSlider('runs')">
+                </div>
+
+                <div class="slider-group">
+                    <label>
+                        Wickets Lost
+                        <span class="value" id="wicketsVal">5</span>
+                    </label>
+                    <input type="range" id="wickets" min="0" max="10" value="5" oninput="updateSlider('wickets')">
+                </div>
+
+                <div class="slider-group">
+                    <label>
+                        Overs Played
+                        <span class="value" id="oversVal">20.0</span>
+                    </label>
+                    <input type="range" id="overs" min="1" max="20" value="20" step="0.1" oninput="updateSlider('overs')">
+                </div>
+
+                <div class="slider-group">
+                    <label>
+                        Strike Rate
+                        <span class="value" id="strike_rateVal">140.0</span>
+                    </label>
+                    <input type="range" id="strike_rate" min="80" max="220" value="140" step="0.5" oninput="updateSlider('strike_rate')">
+                </div>
+
+                <div class="slider-group">
+                    <label>
+                        Economy Rate
+                        <span class="value" id="economyVal">8.0</span>
+                    </label>
+                    <input type="range" id="economy" min="3" max="18" value="8" step="0.1" oninput="updateSlider('economy')">
+                </div>
+
+                <div class="slider-group">
+                    <label>
+                        Player Performance Index
+                        <span class="value" id="ppiVal">60</span>
+                    </label>
+                    <input type="range" id="ppi" min="5" max="100" value="60" oninput="updateSlider('ppi')">
+                </div>
+            </div>
+
+            <button class="predict-btn" id="predictBtn" onclick="makePrediction()" disabled>
+                Predict Winner
+            </button>
+        </div>
+
+        <!-- Right: Results Panel -->
+        <div>
+            <!-- Result Card -->
+            <div class="glass-card result-panel" id="resultPanel">
+                <div class="card-header">
+                    <div class="icon gold">&#127942;</div>
+                    <div>
+                        <h2>Prediction Result</h2>
+                        <div class="subtitle">Based on Random Forest & Decision Tree</div>
+                    </div>
+                </div>
+
+                <!-- Matchup Display -->
+                <div class="result-matchup">
+                    <div class="result-team">
+                        <div class="team-abbr" id="resTeam">--</div>
+                    </div>
+                    <div class="result-vs">VS</div>
+                    <div class="result-team">
+                        <div class="team-abbr" id="resOpponent">--</div>
+                    </div>
+                </div>
+
+                <!-- Verdict -->
+                <div class="verdict" id="verdict">
+                    <div class="verdict-label">Prediction</div>
+                    <div class="verdict-text" id="verdictText">--</div>
+                    <div class="confidence" id="verdictConf">--</div>
+                </div>
+
+                <!-- Probability Bar -->
+                <div class="prob-bar-container">
+                    <div class="prob-bar-label">
+                        <span>Win <span class="win-pct" id="winPct">--%</span></span>
+                        <span>Loss <span class="loss-pct" id="lossPct">--%</span></span>
+                    </div>
+                    <div class="prob-bar">
+                        <div class="fill win" id="probFill" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Model Comparison -->
+                <div class="model-comparison">
+                    <div class="model-card">
+                        <div class="model-name">Decision Tree</div>
+                        <div class="model-pred" id="dtPred">--</div>
+                    </div>
+                    <div class="model-card">
+                        <div class="model-name">Random Forest</div>
+                        <div class="model-pred" id="rfPred">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Placeholder when no result -->
+            <div class="glass-card" id="placeholder" style="min-height: 300px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px; text-align: center;">
+                <div style="font-size: 48px; opacity: 0.3;">&#127951;</div>
+                <div style="color: var(--text-muted); font-size: 15px; max-width: 250px;">
+                    Select two teams and adjust match stats, then click <strong style="color: var(--accent-secondary)">Predict Winner</strong> to see the result
+                </div>
+            </div>
+
+            <!-- Feature Importance -->
+            <div class="glass-card full-width-section" style="margin-top: 20px;">
+                <div class="card-header">
+                    <div class="icon purple">&#128202;</div>
+                    <div>
+                        <h2>Feature Importance</h2>
+                        <div class="subtitle">Which factors matter most for predictions</div>
+                    </div>
+                </div>
+                <ul class="feature-list" id="featureList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        IPL Team Win Prediction &mdash; Powered by <span>Decision Tree</span> & <span>Random Forest</span> ML Models
+    </footer>
+
+</div>
+
+<script>
+// ── State ──
+let selectedTeam = null;
+let selectedOpponent = null;
+let allTeams = [];
+
+// ── Team Colors ──
+const teamColors = {
+    'CSK': '#ffc107',
+    'MI': '#004ba0',
+    'RCB': '#d32f2f',
+    'KKR': '#3d1466',
+    'SRH': '#ff6f00',
+    'DC': '#004c8c',
+    'PBKS': '#e53935',
+    'RR': '#e91e9f',
+    'GT': '#1a237e',
+    'LSG': '#00838f'
+};
+
+// ── Initialize ──
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const res = await fetch('/api/stats');
+        const stats = await res.json();
+
+        // Populate stats bar
+        document.getElementById('statMatches').textContent = stats.total_matches;
+        document.getElementById('statTeams').textContent = stats.teams.length;
+        document.getElementById('statDT').textContent = stats.dt_accuracy + '%';
+        document.getElementById('statRF').textContent = stats.rf_accuracy + '%';
+        document.getElementById('statTrain').textContent = stats.train_size;
+
+        // Build team grids
+        allTeams = stats.teams;
+        buildTeamGrid('teamGrid', 'team');
+        buildTeamGrid('opponentGrid', 'opponent');
+
+        // Feature importance
+        renderFeatures(stats.feature_importance);
+    } catch (err) {
+        console.error('Failed to load stats:', err);
+    }
+});
+
+function buildTeamGrid(containerId, type) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+
+    allTeams.forEach(team => {
+        const btn = document.createElement('button');
+        btn.className = 'team-btn';
+        btn.textContent = team;
+        btn.id = `${type}-${team}`;
+        btn.onclick = () => selectTeam(team, type);
+        container.appendChild(btn);
+    });
+}
+
+function selectTeam(team, type) {
+    if (type === 'team') {
+        // Deselect previous
+        if (selectedTeam) {
+            document.getElementById(`team-${selectedTeam}`).classList.remove('active');
+        }
+        selectedTeam = team;
+        document.getElementById(`team-${team}`).classList.add('active');
+    } else {
+        if (selectedOpponent) {
+            document.getElementById(`opponent-${selectedOpponent}`).classList.remove('active');
+        }
+        selectedOpponent = team;
+        document.getElementById(`opponent-${team}`).classList.add('active');
+    }
+
+    // Disable same team in opposite grid
+    updateDisabledTeams();
+    updatePredictBtn();
+}
+
+function updateDisabledTeams() {
+    allTeams.forEach(t => {
+        const teamBtn = document.getElementById(`team-${t}`);
+        const oppBtn = document.getElementById(`opponent-${t}`);
+
+        teamBtn.classList.toggle('disabled', t === selectedOpponent);
+        oppBtn.classList.toggle('disabled', t === selectedTeam);
+    });
+}
+
+function updatePredictBtn() {
+    const btn = document.getElementById('predictBtn');
+    btn.disabled = !(selectedTeam && selectedOpponent && selectedTeam !== selectedOpponent);
+}
+
+function updateSlider(id) {
+    const val = document.getElementById(id).value;
+    document.getElementById(id + 'Val').textContent = val;
+}
+
+// ── Predict ──
+async function makePrediction() {
+    if (!selectedTeam || !selectedOpponent) return;
+
+    const btn = document.getElementById('predictBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Predicting...';
+
+    const payload = {
+        team: selectedTeam,
+        opponent: selectedOpponent,
+        runs: document.getElementById('runs').value,
+        wickets: document.getElementById('wickets').value,
+        overs: document.getElementById('overs').value,
+        strike_rate: document.getElementById('strike_rate').value,
+        economy: document.getElementById('economy').value,
+        ppi: document.getElementById('ppi').value,
+    };
+
+    try {
+        const res = await fetch('/api/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        if (data.error) {
+            alert(data.error);
+            return;
+        }
+
+        showResult(data);
+    } catch (err) {
+        console.error('Prediction failed:', err);
+        alert('Prediction failed. Please try again.');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Predict Winner';
+        updatePredictBtn();
+    }
+}
+
+function showResult(data) {
+    // Hide placeholder, show result
+    document.getElementById('placeholder').style.display = 'none';
+    const panel = document.getElementById('resultPanel');
+    panel.classList.remove('show');
+
+    // Force reflow for animation
+    void panel.offsetWidth;
+    panel.classList.add('show');
+
+    // Team names
+    const resTeam = document.getElementById('resTeam');
+    const resOpp = document.getElementById('resOpponent');
+    resTeam.textContent = data.team;
+    resOpp.textContent = data.opponent;
+
+    const isWin = data.rf_prediction === 'WIN';
+
+    resTeam.className = 'team-abbr ' + (isWin ? 'winner' : 'loser');
+    resOpp.className = 'team-abbr ' + (isWin ? 'loser' : 'winner');
+
+    // Verdict
+    const verdict = document.getElementById('verdict');
+    const verdictText = document.getElementById('verdictText');
+    const verdictConf = document.getElementById('verdictConf');
+
+    verdict.className = 'verdict ' + (isWin ? 'win' : 'loss');
+    verdictText.textContent = isWin ? `${data.team} WINS!` : `${data.team} LOSES`;
+    verdictConf.textContent = `Confidence: ${data.win_confidence}%`;
+
+    // Probability bar
+    document.getElementById('winPct').textContent = data.win_probability + '%';
+    document.getElementById('lossPct').textContent = data.loss_probability + '%';
+
+    const fill = document.getElementById('probFill');
+    fill.style.width = '0%';
+    fill.className = 'fill ' + (isWin ? 'win' : 'loss');
+    requestAnimationFrame(() => {
+        fill.style.width = (isWin ? data.win_probability : data.loss_probability) + '%';
+    });
+
+    // Model comparison
+    const dtPred = document.getElementById('dtPred');
+    const rfPred = document.getElementById('rfPred');
+
+    dtPred.textContent = data.dt_prediction;
+    dtPred.className = 'model-pred ' + data.dt_prediction.toLowerCase();
+
+    rfPred.textContent = data.rf_prediction;
+    rfPred.className = 'model-pred ' + data.rf_prediction.toLowerCase();
+}
+
+function renderFeatures(features) {
+    const list = document.getElementById('featureList');
+    list.innerHTML = '';
+
+    const maxVal = Math.max(...features.map(f => f.value));
+
+    // Readable names
+    const nameMap = {
+        'Team_Encoded': 'Team',
+        'Opponent_Encoded': 'Opponent',
+        'Runs Scored': 'Runs Scored',
+        'Wickets Lost': 'Wickets Lost',
+        'Overs Played': 'Overs Played',
+        'Strike Rate': 'Strike Rate',
+        'Economy Rate': 'Economy Rate',
+        'Player Performance Index': 'Performance Index'
+    };
+
+    features.forEach(f => {
+        const li = document.createElement('li');
+        li.className = 'feature-item';
+        const pct = (f.value / maxVal) * 100;
+
+        li.innerHTML = `
+            <span class="feat-name">${nameMap[f.name] || f.name}</span>
+            <div class="feat-bar-wrap">
+                <div class="feat-bar" style="width: ${pct}%"></div>
+            </div>
+            <span class="feat-val">${(f.value * 100).toFixed(1)}%</span>
+        `;
+        list.appendChild(li);
+    });
+}
+</script>
+
+</body>
+</html>
